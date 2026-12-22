@@ -4,23 +4,31 @@ import streamlit as st
 
 from ....application.scenario import Scenario
 from ....application.use_cases import simulate_renal_wasting
+from ....domain.metrics import hours_in_window
+from ....domain.reference_data import MAGNESIUM_CITRATE, MAGNESIUM_OXIDE, THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import RouteKind
 from ...labels import ROUTE_LABELS
-from ...plotting import DASHBOARD_THEME, renal_wasting_figure
-from ..components import info_box
+from ...plotting import renal_wasting_figure
+from ..components import data_table, note, page_intro, show_figure
 
 _ROUTES = [RouteKind.IV_INFUSION, RouteKind.IV_BOLUS, RouteKind.ORAL_CITRATE, RouteKind.ORAL_OXIDE]
 
+_ROUTE_NOTE = {
+    RouteKind.IV_BOLUS: "An <b>IV bolus</b> delivers the whole dose at once, so it gives the highest peaks.",
+    RouteKind.IV_INFUSION: "An <b>IV infusion</b> delivers the whole dose but more slowly, so peaks are lower and later than a bolus.",
+    RouteKind.ORAL_CITRATE: f"<b>Oral citrate</b> is only partly absorbed (assumed {MAGNESIUM_CITRATE.bioavailability:.0%}), so its effect is modest.",
+    RouteKind.ORAL_OXIDE: f"<b>Oral oxide</b> is poorly absorbed (assumed {MAGNESIUM_OXIDE.bioavailability:.1%}), so it barely moves plasma magnesium.",
+}
+
 
 def render(scenario: Scenario) -> None:
-    st.header("Genetic Tubulopathies & Renal Magnesium Wasting")
-    st.markdown(
-        "This section explores how inherited tubulopathies can change magnesium pharmacokinetics.\n"
-        "The model compares a healthy patient with Gitelman syndrome, Bartter syndrome type 4,\n"
-        "EAST/SeSAME syndrome, and CNNM2-related renal magnesium wasting."
+    page_intro(
+        "How inherited kidney conditions that waste magnesium change the response to the same dose, "
+        "compared with a healthy patient: Gitelman syndrome, Bartter syndrome type 4, EAST/SeSAME syndrome and CNNM2-related wasting.",
+        "Own controls below. The sidebar does not apply here: each condition has its own baseline and clearance.",
     )
 
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2, gap="large")
     with col1:
         route = st.selectbox("Administration route", _ROUTES, format_func=ROUTE_LABELS.get, key="renal_route")
         dose = st.slider("Elemental magnesium dose (mg)", 100, 1000, 300, 50, key="renal_dose")
@@ -29,17 +37,51 @@ def render(scenario: Scenario) -> None:
         duration = st.slider(
             "IV infusion duration (h)", 1, 12,
             max(1, int(round(scenario.dosing.infusion_duration_h))), key="renal_infusion_duration",
+            help="Only used for the IV infusion route.",
         )
 
     result = simulate_renal_wasting(route, float(dose), float(weight), float(duration))
-    title = f"Dynamic Profiling: {ROUTE_LABELS[route]} ({dose} mg elemental Mg)"
-    st.pyplot(renal_wasting_figure(result, title, DASHBOARD_THEME))
+    title = f"{ROUTE_LABELS[route]}, {dose} mg elemental Mg"
+    show_figure(lambda theme: renal_wasting_figure(result, title, theme))
 
-    info_box(
-        "summary-box", "Clinical Interpretation", "#0288D1",
-        paragraph=(
-            "Patients with genetic renal magnesium wasting return toward their lower disease-specific baseline "
-            "faster than the healthy comparison curve. In this simulation, oral magnesium oxide has the weakest "
-            "effect because its assumed bioavailability is only about 5.5%."
-        ),
+    st.markdown("#### Condition comparison")
+    rows = [
+        (p.condition, p.curve, hours_in_window(p.curve.time_h, p.curve.concentration, WINDOW))
+        for p in result.profiles
+    ]
+    data_table(
+        {
+            "Baseline (mmol/L)": [f"{c.baseline_mmol_l:.2f}" for c, _, _ in rows],
+            "Wasting factor": [f"{c.clearance_factor:g}\u00d7" for c, _, _ in rows],
+            "Cmax (mmol/L)": [f"{k.metrics.cmax:.3f}" for _, k, _ in rows],
+            "At 48 h (mmol/L)": [f"{k.concentration[-1]:.3f}" for _, k, _ in rows],
+            "Hours in window": [f"{h:.1f}" for _, _, h in rows],
+        },
+        index=[c.name for c, _, _ in rows],
+        index_name="Condition",
+    )
+
+    healthy = [h for c, _, h in rows if c.clearance_factor == 1.0]
+    affected = [(c, h) for c, _, h in rows if c.clearance_factor != 1.0]
+    never = sum(1 for _, h in affected if h == 0)
+    window_text = (
+        f"Healthy spends <b>{healthy[0]:.1f} h</b> inside the therapeutic window "
+        f"({WINDOW.low:.2f}\u2013{WINDOW.high:.2f} mmol/L) over 48 h. "
+    )
+    if never == len(affected):
+        window_text += "None of the affected conditions reach it at this dose."
+    else:
+        window_text += (
+            f"The affected conditions spend between <b>{min(h for _, h in affected):.1f}</b> and "
+            f"<b>{max(h for _, h in affected):.1f} h</b>"
+            + (f"; {never} of {len(affected)} never reach it." if never else ".")
+        )
+    note(
+        "Reading this result",
+        bullets=[
+            window_text,
+            "Affected patients start from a lower baseline and clear magnesium faster (the wasting factor multiplies healthy clearance), "
+            "so they fall back toward that lower baseline sooner than the healthy curve does.",
+            _ROUTE_NOTE[route],
+        ],
     )

@@ -4,17 +4,20 @@ import streamlit as st
 
 from ....application.results import ModelComparison
 from ....application.scenario import Scenario
-from ....domain.reference_data import MAGNESIUM_OXIDE
+from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
-from ...plotting import DASHBOARD_THEME, one_compartment_figure
-from ..components import centered_heading, info_box, metric_columns
+from ...plotting import one_compartment_figure
+from ..components import metrics_table, note, page_intro, position_vs_window, show_figure
 
 _ONE = ModelType.ONE_COMPARTMENT
 
 
 def render(scenario: Scenario, comparison: ModelComparison) -> None:
     d = scenario.dosing
-    centered_heading("1-Compartment Concentration-Time Profiles")
+    page_intro(
+        "Plasma magnesium after each route of administration, treating the body as one well-mixed pool.",
+        "Driven by the sidebar: Patient, IV dosing and Oral dosing.",
+    )
 
     labels = {
         RouteKind.IV_BOLUS: "IV bolus",
@@ -22,22 +25,28 @@ def render(scenario: Scenario, comparison: ModelComparison) -> None:
         RouteKind.ORAL_CITRATE: f"Oral citrate ({d.citrate_dose_mg:.0f} mg)",
         RouteKind.ORAL_OXIDE: f"Oral oxide ({d.oxide_dose_mg:.0f} mg)",
     }
-    st.pyplot(one_compartment_figure(comparison, labels, DASHBOARD_THEME))
+    show_figure(lambda theme: one_compartment_figure(comparison, labels, theme))
 
-    centered_heading("Key Metrics", break_before=True)
-    metric_columns([
-        ("IV Bolus", comparison.curve(_ONE, RouteKind.IV_BOLUS).metrics),
-        (f"IV Infusion ({d.infusion_duration_h:.1f} h)", comparison.curve(_ONE, RouteKind.IV_INFUSION).metrics),
-        ("Mg Citrate", comparison.curve(_ONE, RouteKind.ORAL_CITRATE).metrics),
-        ("Mg Oxide", comparison.curve(_ONE, RouteKind.ORAL_OXIDE).metrics),
+    st.markdown("#### Key metrics")
+    curve = lambda route: comparison.curve(_ONE, route).metrics  # noqa: E731
+    metrics_table([
+        (labels[RouteKind.IV_BOLUS], curve(RouteKind.IV_BOLUS)),
+        (labels[RouteKind.IV_INFUSION], curve(RouteKind.IV_INFUSION)),
+        (labels[RouteKind.ORAL_CITRATE], curve(RouteKind.ORAL_CITRATE)),
+        (labels[RouteKind.ORAL_OXIDE], curve(RouteKind.ORAL_OXIDE)),
     ])
 
-    bolus_peak = comparison.curve(_ONE, RouteKind.IV_BOLUS).metrics.cmax
-    info_box(
-        "summary-box", "Clinical Analysis - 1-Compartment", "#0288D1",
+    bolus, infusion = curve(RouteKind.IV_BOLUS), curve(RouteKind.IV_INFUSION)
+    citrate, oxide = curve(RouteKind.ORAL_CITRATE), curve(RouteKind.ORAL_OXIDE)
+    note(
+        "Reading this result",
         bullets=[
-            f"<b>IV bolus</b> peaks instantly at <b>{bolus_peak:.3f} mmol/L</b>. If this exceeds the yellow band, transient hypermagnesemia is possible.",
-            f"<b>IV infusion</b> ({d.infusion_duration_h:.1f} h) creates a smoother rise and gives the dose more time to distribute.",
-            f"<b>Mg citrate</b> (F = {d.citrate.bioavailability:.2f}) produces a stronger oral response than <b>Mg oxide</b> (F = {MAGNESIUM_OXIDE.bioavailability}).",
+            f"<b>IV bolus</b> peaks immediately at <b>{bolus.cmax:.3f} mmol/L</b>, "
+            f"{position_vs_window(bolus.cmax)} the therapeutic window ({WINDOW.low:.2f}\u2013{WINDOW.high:.2f} mmol/L).",
+            f"<b>IV infusion</b> ({d.infusion_duration_h:.1f} h) peaks at <b>{infusion.cmax:.3f} mmol/L</b> "
+            f"after {infusion.tmax:.1f} h. A longer infusion gives a lower, later peak.",
+            f"<b>Oral citrate</b> peaks at <b>{citrate.cmax:.3f}</b> and <b>oral oxide</b> at <b>{oxide.cmax:.3f} mmol/L</b> "
+            f"(bioavailability {d.citrate.bioavailability:.2f} and {d.oxide.bioavailability:.3f}). "
+            "Oral peaks stay low because only part of the dose is absorbed.",
         ],
     )

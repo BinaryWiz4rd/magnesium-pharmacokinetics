@@ -1,0 +1,10 @@
+# Streamlit's own theme settings: widgets (sliders, buttons, tabs, inputs) pick
+# these up natively, so theme.css only has to handle typography and layout.
+
+[theme]
+base = "light"
+primaryColor = "#1F1F1F"            # ink: slider thumbs, primary button, active tab
+backgroundColor = "#FFFFFF"         # paper
+secondaryBackgroundColor = "#F4F4F4"  # sidebar and inputs
+textColor = "#1F1F1F"
+font = "sans serif"

@@ -10,7 +10,7 @@
 
 An interactive Python tool for simulating magnesium concentration-time profiles using one-compartment and two-compartment PK models with Monte Carlo population variability analysis.
 
-This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a fully interactive Streamlit dashboard with dedicated tabs for classical 1-compartment simulation, 2-compartment biphasic modeling, and Monte Carlo population analysis.
+This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a monochrome Streamlit dashboard with a Guide tab and dedicated tabs for 1-compartment simulation, 2-compartment biphasic modeling, Monte Carlo population analysis and genetic renal wasting. See [docs/UI_DESIGN.md](docs/UI_DESIGN.md) for the design rationale.
 
 ---
 
@@ -61,7 +61,7 @@ Population variability metrics accounting for individual variations in body weig
 
 ### Genetic Renal Wasting Analysis
 
-This section was added as a dedicated Streamlit dashboard tab for analyzing magnesium pharmacokinetics in inherited renal magnesium wasting disorders. It compares a healthy reference profile with Gitelman syndrome, Bartter syndrome type 4, EAST/SeSAME syndrome, and CNNM2-related renal magnesium wasting.
+This is a dedicated dashboard tab (Renal wasting) for analyzing magnesium pharmacokinetics in inherited renal magnesium wasting disorders. It compares a healthy reference profile with Gitelman syndrome, Bartter syndrome type 4, EAST/SeSAME syndrome, and CNNM2-related renal magnesium wasting.
 
 The model uses disease-specific baseline magnesium concentrations and renal wasting factors in a transparent 2-compartment simulation. It supports IV bolus, IV infusion, oral magnesium citrate, and oral magnesium oxide, so the user can compare how different routes affect peak concentration, therapeutic-window exposure, and return toward a pathological baseline.
 
@@ -188,6 +188,18 @@ python -m pytest
 
 ---
 
+## Dashboard tabs
+
+| Tab | Question it answers |
+|---|---|
+| Guide | What the tool is, how to use it, how to read the numbers |
+| One compartment | How do the four routes compare if the body is one pool? |
+| Two compartment | What changes once tissue distribution is modelled? |
+| Population | How much do results vary between people? |
+| Renal wasting | How do inherited tubulopathies change the response? |
+
+---
+
 ## Project structure
 
 The code follows Clean Architecture: dependencies point inwards only
@@ -198,6 +210,7 @@ mg_pk_model/
 ├── domain/          # PK maths & rules (numpy only): models, parameters, metrics, population, renal catalogue
 ├── application/     # use cases + input/output DTOs: compare_models, run_population_simulation, simulate_renal_wasting
 └── interfaces/      # delivery mechanisms: plotting (matplotlib), cli, web (Streamlit)
+.streamlit/config.toml  # dashboard colour theme
 streamlit_app.py     # dashboard entry point
 tests/               # domain / application / interface tests (+ golden regression values)
 ```

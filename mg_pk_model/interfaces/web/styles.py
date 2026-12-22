@@ -13,13 +13,8 @@ def inject_theme() -> None:
 
 def render_header() -> None:
     st.markdown(
-        """
-<div class="title-box">
-    <h1 style="color: #FFFFFF !important; margin-bottom: 0px; font-size: 2.5em;">Magnesium PK Simulator</h1>
-    <p style="color: #8D6E63 !important; font-size: 1.1em; margin-top: 5px;">
-        1-Compartment | 2-Compartment | Monte Carlo | Genetic Renal Wasting
-    </p>
-</div>
-""",
+        '<h1 class="page-title">Magnesium PK simulator</h1>'
+        '<p class="page-lede">See how a magnesium dose changes plasma magnesium over 48 hours, '
+        "and how that differs between people. Educational model, not for clinical decisions.</p>",
         unsafe_allow_html=True,
     )

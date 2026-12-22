@@ -4,39 +4,58 @@ import streamlit as st
 
 from ....application.results import ModelComparison
 from ....domain.routes import ModelType, RouteKind
-from ...plotting import DASHBOARD_THEME, model_comparison_figure
-from ..components import centered_heading, info_box, metric_columns
+from ...plotting import model_comparison_figure
+from ..components import data_table, note, page_intro, show_figure
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 
 
 def render(comparison: ModelComparison) -> None:
     h = comparison.hybrid
-    centered_heading("2-Compartment Concentration-Time Profiles")
+    page_intro(
+        "The same doses with a second, peripheral compartment. Light lines are the one-compartment model, dark lines the two-compartment model.",
+        "Driven by the sidebar: Patient, dosing and Distribution (Vc, Vp, Q).",
+    )
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("Alpha distribution rate", f"{h.alpha:.4f} h^-1")
-    c2.metric("Beta elimination rate", f"{h.beta:.4f} h^-1")
-    c3.metric("Beta-phase half-life", f"{comparison.beta_half_life_h:.1f} h")
+    c1.metric("Alpha (distribution rate)", f"{h.alpha:.4f} h\u207b\u00b9",
+              help="Fast phase: magnesium moving from the central into the peripheral compartment.")
+    c2.metric("Beta (elimination rate)", f"{h.beta:.4f} h\u207b\u00b9",
+              help="Slow terminal phase: removal from the body.")
+    c3.metric("Beta-phase half-life", f"{comparison.beta_half_life_h:.1f} h",
+              help="ln 2 divided by beta.")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.pyplot(model_comparison_figure(comparison, DASHBOARD_THEME))
+    show_figure(lambda theme: model_comparison_figure(comparison, theme, figsize=(10, 4.6)))
 
-    centered_heading("2-Compartment Metrics", break_before=True)
-    metric_columns([
-        ("IV Bolus (2C)", comparison.curve(_TWO, RouteKind.IV_BOLUS).metrics),
-        ("IV Infusion (2C)", comparison.curve(_TWO, RouteKind.IV_INFUSION).metrics),
-        ("Citrate (2C)", comparison.curve(_TWO, RouteKind.ORAL_CITRATE).metrics),
-        ("Oxide (2C)", comparison.curve(_TWO, RouteKind.ORAL_OXIDE).metrics),
-    ])
+    st.markdown("#### Key metrics")
+    rows = (
+        ("IV bolus", RouteKind.IV_BOLUS),
+        ("IV infusion", RouteKind.IV_INFUSION),
+        ("Oral citrate", RouteKind.ORAL_CITRATE),
+        ("Oral oxide", RouteKind.ORAL_OXIDE),
+    )
+    two = {r: comparison.curve(_TWO, r).metrics for _, r in rows}
+    one = {r: comparison.curve(_ONE, r).metrics for _, r in rows}
+    data_table(
+        {
+            "Cmax, 2C (mmol/L)": [f"{two[r].cmax:.3f}" for _, r in rows],
+            "Cmax, 1C (mmol/L)": [f"{one[r].cmax:.3f}" for _, r in rows],
+            "Tmax, 2C (h)": [f"{two[r].tmax:.2f}" for _, r in rows],
+            "AUC, 2C (mmol\u00b7h/L)": [f"{two[r].auc:.2f}" for _, r in rows],
+        },
+        index=[label for label, _ in rows],
+        index_name="Route",
+    )
 
-    peak_1c = comparison.curve(_ONE, RouteKind.IV_BOLUS).metrics.cmax
-    peak_2c = comparison.curve(_TWO, RouteKind.IV_BOLUS).metrics.cmax
-    info_box(
-        "summary-box", "Clinical Analysis - 2-Compartment", "#0288D1",
+    peak_1c, peak_2c = one[RouteKind.IV_BOLUS].cmax, two[RouteKind.IV_BOLUS].cmax
+    direction = "rises" if peak_2c > peak_1c else "falls"
+    note(
+        "Reading this result",
         bullets=[
-            "<b>Biphasic decline:</b> alpha captures rapid redistribution into peripheral tissue, while beta reflects slower elimination.",
-            f"<b>IV bolus peak</b> rises from <b>{peak_1c:.3f}</b> (1C) to <b>{peak_2c:.3f} mmol/L</b> (2C), because the initial central volume is smaller.",
-            "<b>Adjust Vc, Vp, and Q</b> in the sidebar to explore how distribution changes the curve shape.",
+            "<b>Biphasic decline:</b> alpha is the rapid redistribution into peripheral tissue; beta is the slower elimination.",
+            f"<b>IV bolus peak</b> {direction} from <b>{peak_1c:.3f}</b> (1C) to <b>{peak_2c:.3f} mmol/L</b> (2C), "
+            "because the dose first enters the smaller central volume.",
+            "<b>Total exposure (AUC) is similar</b> in both models because they share one clearance; the difference is mostly the shape of the curve.",
+            "Change Vc, Vp or Q in the sidebar to see how distribution reshapes the curve.",
         ],
     )

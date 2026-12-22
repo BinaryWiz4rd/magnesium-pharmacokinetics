@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from mg_pk_model.domain.metrics import auc, compute_metrics, summarize_population, time_to_threshold
+from mg_pk_model.domain.metrics import auc, compute_metrics, hours_in_window, summarize_population, time_to_threshold
 from mg_pk_model.domain.reference_data import TherapeuticWindow
 
 
@@ -28,3 +28,14 @@ def test_population_summary():
     s = summarize_population(t, curves, TherapeuticWindow(0.85, 1.10))
     assert s.percent_in_window == pytest.approx(50.0)
     assert s.median_cmax == pytest.approx(1.5)
+
+
+def test_hours_in_window_counts_partial_intervals_by_half():
+    t = np.array([0.0, 1.0, 2.0, 3.0])
+    c = np.array([0.5, 0.9, 1.0, 1.5])            # outside, in, in, outside
+    assert hours_in_window(t, c, TherapeuticWindow(0.85, 1.10)) == pytest.approx(0.5 + 1.0 + 0.5)
+
+
+def test_hours_in_window_is_zero_when_never_inside():
+    t = np.linspace(0.0, 10.0, 11)
+    assert hours_in_window(t, np.full(11, 2.0), TherapeuticWindow(0.85, 1.10)) == 0.0

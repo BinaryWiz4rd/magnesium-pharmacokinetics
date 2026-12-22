@@ -39,6 +39,12 @@ def time_to_threshold(t: NDArray, concentration: NDArray, threshold: float) -> f
     return float(t[reached[0]]) if reached.size else None
 
 
+def hours_in_window(t: NDArray, concentration: NDArray, window: TherapeuticWindow) -> float:
+    """Total time (h) spent inside ``window``, estimated on the time grid.    """
+    inside = window.contains(concentration).astype(float)
+    return float(np.sum(np.diff(t) * (inside[:-1] + inside[1:]) / 2.0))
+
+
 @dataclass(frozen=True)
 class PopulationSummary:
     median_cmax: float
