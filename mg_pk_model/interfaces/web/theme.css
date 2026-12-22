@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Nunito', sans-serif !important;
+}
+
+.stApp {
+    background-color: #FFFAFA;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #FFFDE7;
+    border-right: 3px dashed #FFCDD2;
+}
+
+h1, h2, h3, h4 {
+    color: #FF8A80 !important;
+    font-weight: 800 !important;
+}
+
+p, label, .stMarkdown {
+    color: #8D6E63 !important;
+    font-weight: 700 !important;
+}
+
+.title-box {
+    background-color: #FFE082;
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0px 5px 15px rgba(255, 182, 193, 0.4);
+    margin-bottom: 25px;
+}
+
+.summary-box {
+    background-color: #E1F5FE;
+    border: 2px dashed #81D4FA;
+    border-radius: 20px;
+    padding: 20px;
+    margin-top: 25px;
+    box-shadow: 0px 5px 15px rgba(129, 212, 250, 0.2);
+}
+
+.mc-box {
+    background-color: #F3E5F5;
+    border: 2px dashed #CE93D8;
+    border-radius: 20px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+div[data-testid="column"] {
+    background-color: #FFFFFF;
+    border: 2px solid #FFCDD2;
+    border-radius: 20px;
+    padding: 15px;
+    box-shadow: 0px 8px 15px rgba(255, 182, 193, 0.2);
+    text-align: center;
+    transition: transform 0.2s ease-in-out;
+}
+
+div[data-testid="column"]:hover {
+    transform: translateY(-5px);
+}

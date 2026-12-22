@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mg-pk-model"
+version = "1.0.0"
+description = "Magnesium pharmacokinetics: 1-/2-compartment models, Monte Carlo and renal-wasting simulation."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+web = ["matplotlib>=3.7", "streamlit>=1.30"]
+dev = ["pytest>=7.4", "matplotlib>=3.7", "streamlit>=1.30"]
+
+[project.scripts]
+mg-pk = "mg_pk_model.interfaces.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["mg_pk_model*"]
+
+[tool.setuptools.package-data]
+"mg_pk_model.interfaces.web" = ["theme.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

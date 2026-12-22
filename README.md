@@ -102,28 +102,53 @@ The standalone CLI runner generates publication-style comparison plots and print
 Cmax, Tmax, and AUC are automatically calculated for every simulated scenario.
 
 ```text
-1C Model
-IV Bolus Cmax=1.4378 Tmax=0.00 h AUC=57.85
-IV Infusion Cmax=1.4109 Tmax=4.04 h AUC=57.45
-Oral Citrate Cmax=0.8660 Tmax=8.27 h AUC=41.34
+1C metrics
+  IV bolus (1C):       Cmax 1.4378 mmol/L   Tmax 0.00 h   AUC 57.85 mmol*h/L
+  IV infusion (1C):    Cmax 1.4109 mmol/L   Tmax 4.04 h   AUC 57.45 mmol*h/L
+  Oral citrate (1C):   Cmax 0.9493 mmol/L   Tmax 4.14 h   AUC 43.93 mmol*h/L
+  Oral oxide (1C):     Cmax 0.8660 mmol/L   Tmax 8.27 h   AUC 41.34 mmol*h/L
 
-2C Model
-IV Bolus Cmax=2.3194 Tmax=0.00 h AUC=57.83
-IV Infusion Cmax=1.5858 Tmax=3.94 h AUC=57.44
-Oral Citrate Cmax=0.9787 Tmax=1.64 h AUC=43.93
-Oral Oxide Cmax=0.8665 Tmax=4.62 h AUC=41.34
+2C metrics
+  IV bolus (2C):       Cmax 2.3194 mmol/L   Tmax 0.00 h   AUC 57.83 mmol*h/L
+  IV infusion (2C):    Cmax 1.5858 mmol/L   Tmax 3.94 h   AUC 57.44 mmol*h/L
+  Oral citrate (2C):   Cmax 0.9787 mmol/L   Tmax 1.64 h   AUC 43.93 mmol*h/L
+  Oral oxide (2C):     Cmax 0.8665 mmol/L   Tmax 4.62 h   AUC 41.34 mmol*h/L
 ```
+(The CLI prints a longer, multi-line version of this table plus a short analysis computed from the results.)
+
 ---
 
-## Requirements
+## Setup
 
-Python 3.10+ and:
+Requires **Python 3.10+** (check with `python --version`; on Windows `py --version` also works).
+Run all commands from the repository root (the folder containing `streamlit_app.py`).
 
-```bash
-pip install numpy matplotlib streamlit
+### 1. Create and activate a virtual environment (recommended)
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-NumPy 2.0+ is required for `np.trapezoid`.
+When active, your prompt starts with `(.venv)`.
+
+### 2. Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt      # numpy, matplotlib, streamlit  (enough to run the app)
+python -m pip install pytest                   # only needed for the tests
+```
+
+Alternative, as an installable package (also registers the `mg-pk` command):
+
+```bash
+python -m pip install -e ".[dev]"              # app + CLI + pytest
+```
+
+Works with NumPy 1.x and 2.x.
 
 ---
 
@@ -132,20 +157,49 @@ NumPy 2.0+ is required for `np.trapezoid`.
 ### Interactive dashboard (recommended)
 
 ```bash
-streamlit run mg_pk_model/dashboard.py
+python -m streamlit run streamlit_app.py
 ```
 
-### CLI Script
+Opens http://localhost:8501 in your browser. (`streamlit run streamlit_app.py` works too once the environment is active.)
+
+### CLI
 
 ```bash
-cd mg_pk_model
-python main.py
+python -m mg_pk_model.interfaces.cli                 # prints the report, saves pk_simulation_plot.png
+python -m mg_pk_model.interfaces.cli -o plot.png     # choose the output file
+python -m mg_pk_model.interfaces.cli --no-plot       # metrics only
 ```
 
-Prints a complete 1C vs 2C metrics table and saves:
+### Tests
+
+```bash
+python -m pytest
+```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `'pytest' / 'streamlit' is not recognized` | Dependencies are not installed in the active environment. Do step 2, and use `python -m pytest` / `python -m streamlit ...`. |
+| `No module named streamlit` (or `numpy`, `matplotlib`) | You installed into a different Python. Activate `.venv` first (prompt shows `(.venv)`), then re-run step 2. |
+| `No module named mg_pk_model` | Run from the repository root, not from inside `mg_pk_model/`. |
+| `python` not found on Windows | Use `py -m venv .venv` (the Python launcher), or reinstall Python with "Add to PATH" ticked. |
+| Activation script blocked | `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`, then retry. |
+
+---
+
+## Project structure
+
+The code follows Clean Architecture: dependencies point inwards only
+(`interfaces -> application -> domain`). Details and rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ```text
-pk_simulation_plot.png
+mg_pk_model/
+├── domain/          # PK maths & rules (numpy only): models, parameters, metrics, population, renal catalogue
+├── application/     # use cases + input/output DTOs: compare_models, run_population_simulation, simulate_renal_wasting
+└── interfaces/      # delivery mechanisms: plotting (matplotlib), cli, web (Streamlit)
+streamlit_app.py     # dashboard entry point
+tests/               # domain / application / interface tests (+ golden regression values)
 ```
 
 ---
