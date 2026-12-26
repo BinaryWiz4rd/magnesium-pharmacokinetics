@@ -12,8 +12,8 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 plots = ["matplotlib>=3.7"]
-web = ["matplotlib>=3.7", "streamlit>=1.30"]
-dev = ["pytest>=7.4", "matplotlib>=3.7", "streamlit>=1.30"]
+web = ["matplotlib>=3.7", "streamlit>=1.30", "plotly>=5.18"]
+dev = ["pytest>=7.4", "matplotlib>=3.7", "streamlit>=1.30", "plotly>=5.18"]
 
 [project.scripts]
 mg-pk = "mg_pk_model.interfaces.cli.main:main"

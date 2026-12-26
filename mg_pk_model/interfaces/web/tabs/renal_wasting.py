@@ -8,8 +8,8 @@ from ....domain.metrics import hours_in_window
 from ....domain.reference_data import MAGNESIUM_CITRATE, MAGNESIUM_OXIDE, THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import RouteKind
 from ...labels import ROUTE_LABELS
-from ...plotting import renal_wasting_figure
-from ..components import data_table, note, page_intro, show_figure
+from ..charts import renal_wasting_chart
+from ..components import data_table, note, page_intro, show_chart
 
 _ROUTES = [RouteKind.IV_INFUSION, RouteKind.IV_BOLUS, RouteKind.ORAL_CITRATE, RouteKind.ORAL_OXIDE]
 
@@ -42,7 +42,7 @@ def render(scenario: Scenario) -> None:
 
     result = simulate_renal_wasting(route, float(dose), float(weight), float(duration))
     title = f"{ROUTE_LABELS[route]}, {dose} mg elemental Mg"
-    show_figure(lambda theme: renal_wasting_figure(result, title, theme))
+    show_chart(renal_wasting_chart(result, title))
 
     st.markdown("#### Condition comparison")
     rows = [

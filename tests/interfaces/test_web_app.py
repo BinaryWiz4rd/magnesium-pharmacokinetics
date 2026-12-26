@@ -4,6 +4,7 @@ import pytest
 
 pytest.importorskip("streamlit")
 pytest.importorskip("matplotlib")
+pytest.importorskip("plotly")
 
 from streamlit.testing.v1 import AppTest
 
@@ -38,6 +39,12 @@ def test_every_data_tab_shows_a_table_and_a_reading_note(app):
         tab = next(t for t in app.tabs if t.label == name)
         assert len(tab.table) == 1, name
         assert any("Reading this result" in m.value for m in tab.markdown), name
+
+
+def test_every_chart_tab_shows_an_interactive_chart(app):
+    for name in ("One compartment", "Two compartment", "Population", "Renal wasting"):
+        tab = next(t for t in app.tabs if t.label == name)
+        assert len(tab.get("plotly_chart")) == 1, name
 
 
 def test_sidebar_change_updates_results_and_reset_restores_defaults(app):

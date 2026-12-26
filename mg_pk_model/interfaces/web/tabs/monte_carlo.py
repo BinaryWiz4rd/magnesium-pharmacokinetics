@@ -9,8 +9,8 @@ from ....domain.population import VariabilitySpec
 from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
 from ...labels import scenario_label
-from ...plotting import population_figure
-from ..components import note, page_intro, show_figure
+from ..charts import population_chart
+from ..components import note, page_intro, show_chart
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 _ROUTES = [
@@ -46,7 +46,7 @@ def render(scenario: Scenario) -> None:
     note(
         "Reading this result",
         bullets=[
-            "The <b>shaded band</b> holds the middle 90% of simulated patients at each time; the solid line is the median.",
+            "The <b>blue band</b> holds the middle 90% of simulated patients at each time; the solid line is the median and the faint lines are a sample of individual patients.",
             f"<b>Time in window</b> is the share of all patients and time points between {WINDOW.low:.2f} and {WINDOW.high:.2f} mmol/L.",
             "Raise a variability (CV) slider to model a more diverse population; the band widens.",
         ],
@@ -89,7 +89,7 @@ def _render_settings(scenario: Scenario) -> PopulationRequest:
 
 def _render_result(result: PopulationResult) -> None:
     title = f"{scenario_label(result.model_type, result.route)}, {result.n_patients} virtual patients"
-    show_figure(lambda theme: population_figure(result, title, theme))
+    show_chart(population_chart(result, title))
 
     s = result.summary
     c1, c2 = st.columns(2)

@@ -16,14 +16,14 @@ def render() -> None:
         "It simulates plasma magnesium (mmol/L) for 48 hours after a dose, using one- and "
         "two-compartment pharmacokinetic models with parameters taken from the literature. "
         f"Every curve starts at an endogenous baseline of {BASELINE_MMOL_L} mmol/L. "
-        f"The shaded band on each chart is the therapeutic window, {WINDOW.low}\u2013{WINDOW.high} mmol/L."
+        f"The grey band on each chart is the therapeutic window, {WINDOW.low}\u2013{WINDOW.high} mmol/L."
     )
 
     st.markdown("#### How to use it")
     st.markdown(
         "1. Set the patient and the doses in the sidebar. Charts update as you move a slider.\n"
         "2. Pick the tab that matches your question (below).\n"
-        "3. Read the curve against the shaded band, then check the table for exact values."
+        "3. Read the curve against the grey band (hover for exact values; drag to zoom, double-click to reset), then check the table."
     )
 
     st.markdown("#### Which tab answers which question")

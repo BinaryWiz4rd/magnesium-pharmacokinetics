@@ -4,8 +4,8 @@ import streamlit as st
 
 from ....application.results import ModelComparison
 from ....domain.routes import ModelType, RouteKind
-from ...plotting import model_comparison_figure
-from ..components import data_table, note, page_intro, show_figure
+from ..charts import model_comparison_chart
+from ..components import data_table, note, page_intro, show_chart
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 
@@ -13,7 +13,7 @@ _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 def render(comparison: ModelComparison) -> None:
     h = comparison.hybrid
     page_intro(
-        "The same doses with a second, peripheral compartment. Light lines are the one-compartment model, dark lines the two-compartment model.",
+        "The same doses with a second, peripheral compartment. Colour shows the route; dashed lines are the one-compartment model, solid lines the two-compartment model.",
         "Driven by the sidebar: Patient, dosing and Distribution (Vc, Vp, Q).",
     )
 
@@ -25,7 +25,7 @@ def render(comparison: ModelComparison) -> None:
     c3.metric("Beta-phase half-life", f"{comparison.beta_half_life_h:.1f} h",
               help="ln 2 divided by beta.")
 
-    show_figure(lambda theme: model_comparison_figure(comparison, theme, figsize=(10, 4.6)))
+    show_chart(model_comparison_chart(comparison))
 
     st.markdown("#### Key metrics")
     rows = (

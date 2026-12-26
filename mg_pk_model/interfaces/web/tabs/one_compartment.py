@@ -6,8 +6,8 @@ from ....application.results import ModelComparison
 from ....application.scenario import Scenario
 from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
-from ...plotting import one_compartment_figure
-from ..components import metrics_table, note, page_intro, position_vs_window, show_figure
+from ..charts import one_compartment_chart
+from ..components import metrics_table, note, page_intro, position_vs_window, show_chart
 
 _ONE = ModelType.ONE_COMPARTMENT
 
@@ -25,7 +25,7 @@ def render(scenario: Scenario, comparison: ModelComparison) -> None:
         RouteKind.ORAL_CITRATE: f"Oral citrate ({d.citrate_dose_mg:.0f} mg)",
         RouteKind.ORAL_OXIDE: f"Oral oxide ({d.oxide_dose_mg:.0f} mg)",
     }
-    show_figure(lambda theme: one_compartment_figure(comparison, labels, theme))
+    show_chart(one_compartment_chart(comparison, labels))
 
     st.markdown("#### Key metrics")
     curve = lambda route: comparison.curve(_ONE, route).metrics  # noqa: E731

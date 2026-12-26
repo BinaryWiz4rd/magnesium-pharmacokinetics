@@ -1,33 +1,33 @@
-"""reusable Streamlit fragments shared by the tabs."""
+"""reusable Streamlit fragments shared by the tabs"""
 
 from __future__ import annotations
 
-from typing import Callable, Iterable, Sequence
+from typing import Iterable, Sequence
 
 import pandas as pd
 import streamlit as st
-from matplotlib.figure import Figure
+import plotly.graph_objects as go
 
 from ...domain.metrics import PKMetrics
 from ...domain.reference_data import THERAPEUTIC_WINDOW, TherapeuticWindow
-from ..plotting import DASHBOARD_THEME, PlotTheme, theme_context
+from .charts import PLOT_CONFIG
 
 
 def page_intro(lede: str, scope: str | None = None) -> None:
-    """What this view answers, and which inputs drive it."""
     st.markdown(f'<p class="tab-lede">{lede}</p>', unsafe_allow_html=True)
     if scope:
         st.markdown(f'<p class="tab-scope">{scope}</p>', unsafe_allow_html=True)
 
 
-def show_figure(build: Callable[[PlotTheme], Figure], theme: PlotTheme = DASHBOARD_THEME) -> None:
-    """Build a figure with the dashboard theme and draw it with the theme's fonts applied."""
-    with theme_context(theme):
-        st.pyplot(build(theme))
+def show_chart(fig: go.Figure) -> None:
+    try:
+        st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    except TypeError:   # Streamlit < 1.49 has no `width` argument
+        st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG)
+    st.caption("Hover for exact values. Drag to zoom, double-click to reset. Click a legend entry to hide a series.")
 
 
 def metrics_table(rows: Sequence[tuple[str, PKMetrics]], *, index_name: str = "Route") -> None:
-    """Cmax / Tmax / AUC for several scenarios in one comparable table."""
     data_table(
         {
             "Cmax (mmol/L)": [f"{m.cmax:.3f}" for _, m in rows],
@@ -58,7 +58,6 @@ def note(title: str, *, bullets: Iterable[str] = (), paragraph: str = "") -> Non
 
 
 def position_vs_window(concentration: float, window: TherapeuticWindow = THERAPEUTIC_WINDOW) -> str:
-    """'above', 'within' or 'below' the therapeutic window, as words for a sentence."""
     if concentration > window.high:
         return "above"
     return "within" if concentration >= window.low else "below"

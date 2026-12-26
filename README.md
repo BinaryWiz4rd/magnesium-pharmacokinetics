@@ -10,7 +10,7 @@
 
 An interactive Python tool for simulating magnesium concentration-time profiles using one-compartment and two-compartment PK models with Monte Carlo population variability analysis.
 
-This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a monochrome Streamlit dashboard with a Guide tab and dedicated tabs for 1-compartment simulation, 2-compartment biphasic modeling, Monte Carlo population analysis and genetic renal wasting. See [docs/UI_DESIGN.md](docs/UI_DESIGN.md) for the design rationale.
+This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a Streamlit dashboard with interactive charts (hover, zoom, legend toggling) and a Guide tab and dedicated tabs for 1-compartment simulation, 2-compartment biphasic modeling, Monte Carlo population analysis and genetic renal wasting. See [docs/UI_DESIGN.md](docs/UI_DESIGN.md) for the design rationale.
 
 ---
 
@@ -138,7 +138,7 @@ When active, your prompt starts with `(.venv)`.
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt      # numpy, matplotlib, streamlit  (enough to run the app)
+python -m pip install -r requirements.txt      # numpy, matplotlib, streamlit, plotly  (enough to run the app)
 python -m pip install pytest                   # only needed for the tests
 ```
 
