@@ -161,6 +161,12 @@ def test_home_links_open_the_target_pages(browser_page):
     page.wait_for_selector("h1.page-title:has-text('Dose planner')")
     assert page.locator('[data-testid="stException"]').count() == 0
 
+def _wait_until_idle(page) -> None:
+    """wait until Streamlit has finished processing every queued interaction"""
+    page.wait_for_timeout(1000)                                              # let the last rerun start
+    page.wait_for_selector('[data-testid="stStatusWidget"]', state="detached")
+    page.wait_for_timeout(500)                                               # and confirm no new one began
+    page.wait_for_selector('[data-testid="stStatusWidget"]', state="detached")
 
 def test_sidebar_value_survives_leaving_and_returning(browser_page):
     page = browser_page
@@ -169,9 +175,9 @@ def test_sidebar_value_survives_leaving_and_returning(browser_page):
     weight.focus()
     for _ in range(10):
         weight.press("ArrowRight")                                           # 70 -> 80 kg
-    page.wait_for_function(
-        "label => document.querySelector(`input[aria-label='${label}']`).value === '80'", arg="Body weight (kg)"
-    )
+        page.wait_for_timeout(100)                                           # a human is not instant either
+    _wait_until_idle(page)
+    assert weight.input_value() == "80"
     _go(page, "monte-carlo")
     _go(page, "one-compartment")
     assert _slider(page, "Body weight (kg)").input_value() == "80"
