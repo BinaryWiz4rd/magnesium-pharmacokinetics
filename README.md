@@ -2,10 +2,18 @@
   <h1>Magnesium pharmacokinetics simulator</h1>
   <p><i>What happens to blood magnesium after a dose, and for whom?</i></p>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/BinaryWiz4rd/magnesium-pharmacokinetics/ci.yml?branch=main&style=flat-square&label=CI&labelColor=3a3a3a)](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.12-0072B2?style=flat-square&logo=python&logoColor=white&labelColor=3a3a3a)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-%E2%89%A51.36-D55E00?style=flat-square&logo=streamlit&logoColor=white&labelColor=3a3a3a)](https://streamlit.io/)
-[![Docker](https://img.shields.io/badge/Docker-ready-009E73?style=flat-square&logo=docker&logoColor=white&labelColor=3a3a3a)](#quick-start)
+  <a href="https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml">
+    <img src="https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <a href="https://www.python.org/">
+    <img src="https://badgen.net/badge/Python/3.10%E2%80%933.12/0072B2" alt="Python" />
+  </a>
+  <a href="https://streamlit.io/">
+    <img src="https://badgen.net/badge/Streamlit/%E2%89%A51.36/D55E00" alt="Streamlit" />
+  </a>
+  <a href="#quick-start">
+    <img src="https://badgen.net/badge/Docker/ready/009E73" alt="Docker" />
+  </a>
 </div>
 
 Give a dose, see the curve. Or name the target range and get the dose. An interactive simulator built on one- and two-compartment pharmacokinetics, with literature-based parameters and an endogenous magnesium baseline.
