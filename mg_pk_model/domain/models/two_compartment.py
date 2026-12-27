@@ -21,6 +21,10 @@ class TwoCompartmentModel:
         # Hybrid constants depend only on params: compute once per model.
         object.__setattr__(self, "_h", self.params.hybrid_constants())
 
+    @property
+    def terminal_rate_per_h(self) -> float:
+        return self._h.beta
+
     def iv_bolus(self, t: Times, dose: IVBolus) -> Concentration:
         h = self._h
         scale = dose.dose_mmol / self.params.central_volume_l

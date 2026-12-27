@@ -10,7 +10,9 @@ from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
 from ...labels import scenario_label
 from ..charts import population_chart
-from ..components import note, page_intro, show_chart
+from ..components import kidney_banner, note, page_header, show_chart
+from ..sections import POPULATION
+from ..sidebar import render_sidebar
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 _ROUTES = [
@@ -22,12 +24,15 @@ _ROUTES = [
 _STATE_KEY = "mc_run"  # (PopulationRequest, PopulationResult) of the last executed run
 
 
-def render(scenario: Scenario) -> None:
-    page_intro(
-        "Plasma magnesium across a virtual population. Each patient gets their own weight, half-life, "
-        "volumes and absorption, drawn at random around the typical values.",
-        "Driven by the sidebar (typical patient and doses) plus the settings on the left.",
+def render() -> None:
+    scenario = render_sidebar()
+    page_header(
+        POPULATION, "Monte Carlo population",
+        "Real people differ. Here each of hundreds of virtual healthy adults gets their own weight, half-life, volumes and absorption, "
+        "drawn at random around the typical values, and the same dose is simulated in all of them.",
+        "The <b>typical person and doses</b> come from the sidebar; the <b>spread between people</b> is set on the left of this page.",
     )
+    kidney_banner(scenario)
 
     left, right = st.columns([1, 2], gap="large")
     with left:
@@ -46,10 +51,12 @@ def render(scenario: Scenario) -> None:
     note(
         "Reading this result",
         bullets=[
-            "The <b>blue band</b> holds the middle 90% of simulated patients at each time; the solid line is the median and the faint lines are a sample of individual patients.",
+            "The <b>green band</b> holds the middle 90% of simulated patients at each time; the solid line is the median and the faint lines are a sample of individual patients.",
             f"<b>Time in window</b> is the share of all patients and time points between {WINDOW.low:.2f} and {WINDOW.high:.2f} mmol/L.",
             "Raise a variability (CV) slider to model a more diverse population; the band widens.",
+            "Every virtual person here is healthy. For inherited kidney conditions use the Kidney disease pages.",
         ],
+        section=POPULATION,
     )
 
 

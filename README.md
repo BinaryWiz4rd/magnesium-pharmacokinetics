@@ -10,7 +10,7 @@
 
 An interactive Python tool for simulating magnesium concentration-time profiles using one-compartment and two-compartment PK models with Monte Carlo population variability analysis.
 
-This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a Streamlit dashboard with interactive charts (hover, zoom, legend toggling) and a Guide tab and dedicated tabs for 1-compartment simulation, 2-compartment biphasic modeling, Monte Carlo population analysis and genetic renal wasting. See [docs/UI_DESIGN.md](docs/UI_DESIGN.md) for the design rationale.
+This project combines systemic magnesium levels over time based on literature-derived pharmacokinetic parameters while accounting for endogenous baseline magnesium concentrations. It also has a Streamlit dashboard with interactive charts (hover, zoom, legend toggling), a Home page that explains magnesium and the project, and a grouped menu: **Healthy adult**, **Kidney disease** and **Population**. See [docs/UI_DESIGN.md](docs/UI_DESIGN.md) for the design rationale.
 
 ---
 
@@ -32,6 +32,9 @@ And a lot more 🧸
 - **1-Compartment model** for IV bolus, IV infusion, oral magnesium citrate, and oral magnesium oxide
 - **2-Compartment model** with configurable central/peripheral distribution and intercompartmental clearance
 - **Monte Carlo population simulation** with inter-individual variability
+- **Repeated dosing** with accumulation, steady-state peak and trough, and time to steady state (superposition of single doses)
+- **Dose planner**: the inverse question, solved exactly. What dose or infusion rate keeps plasma magnesium inside the window for X hours, or between repeated doses?
+- **Kidney function (eGFR)** input that scales clearance on the healthy-adult pages, the Population page and the renal-wasting pages
 - **Genetic Renal Wasting Analysis** for inherited tubulopathies affecting renal magnesium handling
 - **Real-time parameter adjustment** through an interactive Streamlit dashboard
 - **Automatic PK metric calculation** including Cmax, Tmax, and AUC
@@ -188,15 +191,28 @@ python -m pytest
 
 ---
 
-## Dashboard tabs
+## Dashboard pages
 
-| Tab | Question it answers |
-|---|---|
-| Guide | What the tool is, how to use it, how to read the numbers |
-| One compartment | How do the four routes compare if the body is one pool? |
-| Two compartment | What changes once tissue distribution is modelled? |
-| Population | How much do results vary between people? |
-| Renal wasting | How do inherited tubulopathies change the response? |
+The menu is grouped by *who* is being simulated, and each group has its own accent colour (blue = healthy adult, vermilion = kidney disease, green = population). Healthy-adult pages never show disease controls, and the Kidney disease pages have their own controls instead of the healthy sidebar.
+
+| Group | Page | Question it answers |
+|---|---|---|
+| Start here | Home | What is magnesium, what is this project for, where do I go? |
+| Healthy adult | One compartment | How do the four routes compare if the body is one pool? |
+| Healthy adult | Two compartment | What changes once tissue distribution is modelled? |
+| Healthy adult | Repeated dosing | What happens to the level if I keep dosing? Accumulation, steady state, trough |
+| Healthy adult | Dose planner | What dose or infusion rate keeps the level inside the window? |
+| Kidney disease | Compare conditions | How do inherited tubulopathies (and reduced eGFR) change the response to one dose? |
+| Kidney disease | Repeated dosing and planner | The same two tools for a person with one of those conditions |
+| Population | Monte Carlo | How much do results vary between people? |
+
+### Kidney function
+
+`eGFR` (reference 100 mL/min/1.73 m², which changes nothing) multiplies clearance by `1 - 0.9 * (1 - eGFR/100)`: 90% of clearance is assumed to follow eGFR and 10% not to. This is a modelling assumption, not a fitted relationship; it is defined in `domain/kidney.py`. Baseline magnesium is not changed by kidney function.
+
+### Dose planner
+
+Because the models are linear in dose, `concentration = baseline + dose x u(t)`, and "stay inside [low, high] over a span" gives the feasible dose range directly: `dose >= (low - baseline) / min(u)` and `dose <= (high - baseline) / max(u)`. Two goals are offered: hold the window for X hours after one dose (continuous infusion for the infusion route, reported as mg/h), or keep the whole steady-state interval inside the window. When no dose fits, the page says why and, for the hold goal, suggests the earliest start that would work. Answers above 1000 mg are flagged: the model has no saturation or gut tolerability.
 
 ---
 
@@ -207,8 +223,8 @@ The code follows Clean Architecture: dependencies point inwards only
 
 ```text
 mg_pk_model/
-├── domain/          # PK maths & rules (numpy only): models, parameters, metrics, population, renal catalogue
-├── application/     # use cases + input/output DTOs: compare_models, run_population_simulation, simulate_renal_wasting
+├── domain/          # PK maths & rules (numpy only): models, parameters, metrics, population, renal catalogue, kidney, steady state, dose finding
+├── application/     # use cases + input/output DTOs: compare_models, run_population_simulation, simulate_renal_wasting, simulate_repeated_dosing, plan_hold_window, plan_steady_state
 └── interfaces/      # delivery mechanisms: plotting (matplotlib), cli, web (Streamlit)
 .streamlit/config.toml  # dashboard colour theme
 streamlit_app.py     # dashboard entry point
@@ -222,7 +238,8 @@ tests/               # domain / application / interface tests (+ golden regressi
 | Parameter | Default | Range (Dashboard) |
 |------------|------------|------------|
 | Body weight | 70 kg | 40–120 kg |
-| Elimination t½ | 30 h | 10–50 h |
+| Elimination t½ (at normal kidneys) | 30 h | 10–50 h |
+| eGFR | 100 mL/min/1.73 m² | 5–130 |
 | Vd (1-compartment) | 0.50 L/kg | Fixed |
 | Vc (2-compartment central) | 0.20 L/kg | 0.10–0.40 L/kg |
 | Vp (2-compartment peripheral) | 0.30 L/kg | 0.10–0.60 L/kg |

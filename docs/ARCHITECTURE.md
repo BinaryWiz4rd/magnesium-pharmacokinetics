@@ -21,7 +21,10 @@ mg_pk_model/
 │   ├── administration.py          # IVBolus, IVInfusion, OralDose value objects (validated)
 │   ├── parameters.py              # OneCompartmentParams, TwoCompartmentParams (+ hybrid constants)
 │   ├── models/                    # CompartmentModel protocol + 1C / 2C implementations (Strategy)
-│   ├── simulation.py              # simulate(model, administration, t, baseline)
+│   ├── simulation.py              # simulate / simulate_repeated (superposition), drug_rise
+│   ├── steady_state.py            # accumulation, steady-state peak/trough, time to steady state
+│   ├── dose_finding.py            # exact dose range that keeps a curve inside the window (linear in dose)
+│   ├── kidney.py                  # eGFR -> clearance factor, KDIGO stage
 │   ├── metrics.py                 # Cmax/Tmax/AUC, time-to-threshold, population summary
 │   ├── population.py              # virtual patients + injected-RNG sampling
 │   ├── renal.py                   # RenalCondition catalogue (data, not if/elif)
@@ -30,12 +33,15 @@ mg_pk_model/
 │   ├── scenario.py                # input DTOs (PatientProfile, DosingRegimen, Scenario)
 │   ├── results.py                 # output DTOs (ModelComparison, PopulationResult, ...)
 │   ├── factories.py               # Scenario -> domain models
-│   └── use_cases/                 # compare_models, run_population_simulation, simulate_renal_wasting
+│   ├── subjects.py                # PKSubject: model + baseline (healthy adult or renal condition)
+│   └── use_cases/                 # compare_models, run_population_simulation, simulate_renal_wasting,
+│                                  # simulate_repeated_dosing, plan_hold_window, plan_steady_state
 └── interfaces/                    # Frameworks & delivery. Only layer that imports matplotlib/streamlit.
     ├── labels.py                  # display names
     ├── plotting/                  # themes.py + figures.py (return Figure objects, no side effects)
     ├── cli/                       # report.py (pure text formatting), main.py
-    └── web/                       # Streamlit: app.py, sidebar.py, tabs/*, components.py, theme.css
+    └── web/                       # Streamlit: app.py, navigation.py (menu), sections.py (colours), state.py, sidebar.py,
+                                   # pages/*, components.py, theme.css
 streamlit_app.py                   # 3-line entry point
 tests/                             # mirrors the layers
 ```
@@ -46,3 +52,5 @@ tests/                             # mirrors the layers
 * **New structural model** (e.g. 3-compartment): one class implementing `CompartmentModel`; add a `ModelType`.
 * **New front-end** (REST API, notebook): call the use cases in `application/use_cases`; nothing else changes.
 * **New renal condition**: append a `RenalCondition` to `RENAL_CONDITIONS`.
+* **New page**: add a module in `interfaces/web/pages/` with a `render()` and one `PageSpec` in `navigation.py`; choose its `Section`.
+* **Kidney-function rule**: change `RENAL_SHARE_OF_CLEARANCE` or `clearance_factor` in `domain/kidney.py`; nothing else changes.

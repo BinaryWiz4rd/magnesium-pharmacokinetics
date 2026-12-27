@@ -27,13 +27,15 @@ class RenalCondition:
         self,
         weight_kg: float,
         distribution: TwoCompartmentReference = TWO_COMPARTMENT_REFERENCE,
+        clearance_scale: float = 1.0,
     ) -> TwoCompartmentModel:
+        """``clearance_scale`` carries kidney function (see ``domain.kidney``); 1.0 = reference eGFR."""
         return TwoCompartmentModel(
             TwoCompartmentParams(
                 central_volume_l=distribution.central_volume_l_per_kg * weight_kg,
                 peripheral_volume_l=distribution.peripheral_volume_l_per_kg * weight_kg,
                 intercompartmental_clearance_l_per_h=distribution.intercompartmental_clearance_l_per_h_per_kg * weight_kg,
-                clearance_l_per_h=HEALTHY_CLEARANCE_L_PER_H_PER_KG * weight_kg * self.clearance_factor,
+                clearance_l_per_h=HEALTHY_CLEARANCE_L_PER_H_PER_KG * weight_kg * self.clearance_factor * clearance_scale,
             )
         )
 

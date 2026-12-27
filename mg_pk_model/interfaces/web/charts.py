@@ -6,6 +6,8 @@ matplotlib figures (``interfaces/plotting``); both read the same application
 results, so the numbers are identical.
 
 Series use the Okabe-Ito palette, which stays distinguishable for colour-blind readers.
+Colour has one meaning per concept (see ``sections.py``): route colours only where routes
+are compared, the section accent for "healthy" and "population", warm hues for diseases.
 """
 
 from __future__ import annotations
@@ -14,10 +16,13 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from ...application.results import ModelComparison, PopulationResult, RenalWastingResult
+from ...application.results import (
+    DosePlan, ModelComparison, PopulationResult, RenalWastingResult, RepeatedDosingResult,
+)
 from ...domain.reference_data import THERAPEUTIC_WINDOW, TherapeuticWindow
 from ...domain.routes import ModelType, RouteKind
 from ..labels import ROUTE_LABELS
+from .sections import HEALTHY, POPULATION
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 
@@ -35,8 +40,11 @@ ROUTE_DASH = {
     RouteKind.ORAL_CITRATE: "solid",
     RouteKind.ORAL_OXIDE: "dot",
 }
-CONDITION_COLORS = ("#7F7F7F", "#0072B2", "#D55E00", "#009E73", "#CC79A7")  # healthy first
-POPULATION_COLOR = "#0072B2"
+# Healthy first, in the "Healthy adult" accent; the four conditions are warm hues, so
+# "healthy vs disease" reads at a glance and none of them reuses a route colour's job.
+CONDITION_COLORS = (HEALTHY.accent, "#E69F00", "#D55E00", "#CC79A7", "#6B3F1D")
+POPULATION_COLOR = POPULATION.accent
+_POP_RGB = "0,158,115"
 
 _BAND = "rgba(128, 128, 128, 0.16)"
 _GRID = "rgba(128, 128, 128, 0.22)"
@@ -136,7 +144,7 @@ def population_chart(
     xs = np.tile(np.append(t, np.nan), len(sample))
     ys = np.concatenate([np.append(np.round(c, 4), np.nan) for c in sample])
     fig.add_trace(go.Scatter(
-        x=xs, y=ys, mode="lines", line=dict(color="rgba(0,114,178,0.13)", width=0.8),
+        x=xs, y=ys, mode="lines", line=dict(color=f"rgba({_POP_RGB},0.13)", width=0.8),
         hoverinfo="skip", showlegend=False, name="Individual patients",
     ))
     fig.add_trace(go.Scatter(
@@ -145,7 +153,7 @@ def population_chart(
     ))
     fig.add_trace(go.Scatter(
         x=t, y=np.round(result.percentiles[95], 4), mode="lines", line=dict(width=0),
-        fill="tonexty", fillcolor="rgba(0,114,178,0.20)", name="95th percentile",
+        fill="tonexty", fillcolor=f"rgba({_POP_RGB},0.20)", name="95th percentile",
         showlegend=False, hovertemplate=_HOVER,
     ))
     fig.add_trace(go.Scatter(
@@ -154,11 +162,11 @@ def population_chart(
     ))
     fig.add_trace(go.Scatter(
         x=[None], y=[None], mode="markers", hoverinfo="skip", name="5th\u201395th percentile",
-        marker=dict(symbol="square", size=13, color="rgba(0,114,178,0.25)"),
+        marker=dict(symbol="square", size=13, color=f"rgba({_POP_RGB},0.25)"),
     ))
     fig.add_trace(go.Scatter(
         x=[None], y=[None], mode="markers", hoverinfo="skip", name="Individual patients (sample)",
-        marker=dict(symbol="line-ew", size=14, color="rgba(0,114,178,0.4)", line=dict(width=1.5, color="rgba(0,114,178,0.4)")),
+        marker=dict(symbol="line-ew", size=14, color=f"rgba({_POP_RGB},0.4)", line=dict(width=1.5, color=f"rgba({_POP_RGB},0.4)")),
     ))
     fig.add_trace(_window_legend_entry(window))
     _base_layout(fig, height=430, title=title, x_range=[float(t[0]), float(t[-1])])
@@ -182,5 +190,67 @@ def renal_wasting_chart(
     fig.add_trace(_window_legend_entry(window))
     _base_layout(fig, height=460, title=title, x_range=[0, 48])
     fig.update_xaxes(dtick=4)
+    fig.update_yaxes(title_text="Plasma Mg concentration (mmol/L)")
+    return fig
+
+
+def repeated_dosing_chart(
+    result: RepeatedDosingResult, route_color: str, window: TherapeuticWindow = THERAPEUTIC_WINDOW
+) -> go.Figure:
+    """Repeated-dose curve with dose markers, the single-dose curve for reference and steady-state levels."""
+    fig = go.Figure()
+    _add_window(fig, window)
+    t, ss = result.time_h, result.steady_state
+    fig.add_trace(go.Scatter(
+        x=t, y=np.round(result.first_dose_only, 4), mode="lines", name="First dose only",
+        line=dict(color=_AXIS, width=1.6, dash="dot"), hovertemplate=_HOVER,
+    ))
+    fig.add_trace(go.Scatter(
+        x=t, y=np.round(result.concentration, 4), mode="lines", name=f"{result.n_doses} doses, every {result.interval_h:g} h",
+        line=dict(color=route_color, width=2.8), hovertemplate=_HOVER,
+    ))
+    for level, label, dash in ((ss.cmax, "Steady-state peak", "dash"), (ss.trough, "Steady-state trough", "dashdot")):
+        fig.add_trace(go.Scatter(
+            x=[float(t[0]), float(t[-1])], y=[level, level], mode="lines", name=f"{label} ({level:.3f})",
+            line=dict(color=route_color, width=1.3, dash=dash), opacity=0.7, hoverinfo="skip",
+        ))
+    floor = float(min(result.concentration.min(), result.first_dose_only.min(), window.low))
+    fig.add_trace(go.Scatter(
+        x=result.dose_times_h, y=[floor] * len(result.dose_times_h), mode="markers", name="Dose given",
+        marker=dict(symbol="triangle-up", size=10, color=route_color), hoverinfo="skip",
+    ))
+    fig.add_trace(_window_legend_entry(window))
+    _base_layout(fig, height=470, title=f"{result.subject_label}: {ROUTE_LABELS[result.route]}", x_range=[0, float(t[-1])])
+    fig.update_yaxes(title_text="Plasma Mg concentration (mmol/L)")
+    return fig
+
+
+def dose_plan_chart(plan: DosePlan, route_color: str, window: TherapeuticWindow = THERAPEUTIC_WINDOW) -> go.Figure:
+    """Curve at the recommended dose, bracketed by the lowest and highest dose that still fit."""
+    fig = go.Figure()
+    _add_window(fig, window)
+    fig.add_vrect(x0=plan.span_start_h, x1=plan.span_end_h, fillcolor="rgba(128,128,128,0.07)", line_width=0, layer="below")
+    t = plan.time_h
+    if plan.concentration_at_min is not None:
+        fig.add_trace(go.Scatter(
+            x=t, y=np.round(plan.concentration_at_min, 4), mode="lines", name=f"Lowest dose that fits ({plan.min_dose_mg:.0f} mg)",
+            line=dict(color=route_color, width=1.4, dash="dot"), hovertemplate=_HOVER,
+        ))
+    if plan.concentration_at_max is not None:
+        fig.add_trace(go.Scatter(
+            x=t, y=np.round(plan.concentration_at_max, 4), mode="lines", name=f"Highest dose that fits ({plan.max_dose_mg:.0f} mg)",
+            line=dict(color=route_color, width=1.4, dash="dash"), hovertemplate=_HOVER,
+        ))
+    fig.add_trace(go.Scatter(
+        x=t, y=np.round(plan.concentration, 4), mode="lines", name=f"Recommended ({plan.recommended_mg:.0f} mg)",
+        line=dict(color=route_color, width=2.8), hovertemplate=_HOVER,
+    ))
+    fig.add_trace(go.Scatter(
+        x=[None], y=[None], mode="markers", hoverinfo="skip",
+        name="Time that must stay inside" if plan.goal == "hold" else "One dosing interval",
+        marker=dict(symbol="square", size=13, color="rgba(128,128,128,0.25)"),
+    ))
+    fig.add_trace(_window_legend_entry(window))
+    _base_layout(fig, height=440, x_range=[0, float(t[-1])])
     fig.update_yaxes(title_text="Plasma Mg concentration (mmol/L)")
     return fig

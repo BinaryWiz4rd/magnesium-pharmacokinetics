@@ -53,7 +53,7 @@ def run_population_simulation(
 
     spec = PopulationSpec(
         mean_weight_kg=scenario.patient.weight_kg,
-        mean_half_life_h=scenario.patient.half_life_h,
+        mean_half_life_h=scenario.patient.effective_half_life_h,
         two_compartment=scenario.distribution,
         variability=request.variability,
     )

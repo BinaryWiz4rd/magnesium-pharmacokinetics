@@ -8,6 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ..domain.administration import Administration, IVBolus, IVInfusion, OralDose
+from ..domain.kidney import REFERENCE_EGFR_ML_MIN, clearance_factor
 from ..domain.reference_data import (
     BASELINE_MMOL_L,
     DEFAULT_HALF_LIFE_H,
@@ -30,6 +31,17 @@ class PatientProfile:
     weight_kg: float = DEFAULT_WEIGHT_KG
     half_life_h: float = DEFAULT_HALF_LIFE_H
     baseline_mmol_l: float = BASELINE_MMOL_L
+    egfr_ml_min: float = REFERENCE_EGFR_ML_MIN   # kidney function; the reference value changes nothing
+
+    @property
+    def clearance_factor(self) -> float:
+        """Multiplier on clearance from kidney function (1.0 at the reference eGFR)."""
+        return clearance_factor(self.egfr_ml_min)
+
+    @property
+    def effective_half_life_h(self) -> float:
+        """Half-life after kidney function is applied (``half_life_h`` is the value at normal eGFR)."""
+        return self.half_life_h / self.clearance_factor
 
 
 @dataclass(frozen=True)
@@ -40,6 +52,14 @@ class DosingRegimen:
     oxide_dose_mg: float = DEFAULT_ORAL_DOSE_MG
     citrate: OralFormulation = MAGNESIUM_CITRATE
     oxide: OralFormulation = MAGNESIUM_OXIDE
+
+    @classmethod
+    def uniform(cls, dose_mg: float, infusion_duration_h: float = DEFAULT_INFUSION_DURATION_H) -> "DosingRegimen":
+        """The same elemental-magnesium dose on every route."""
+        return cls(
+            iv_dose_mg=dose_mg, citrate_dose_mg=dose_mg, oxide_dose_mg=dose_mg,
+            infusion_duration_h=infusion_duration_h,
+        )
 
     def formulation_for(self, route: RouteKind) -> OralFormulation:
         match route:
@@ -77,6 +97,13 @@ class DosingRegimen:
                 f = formulation or self.formulation_for(route)
                 return OralDose(dose_mmol, f.bioavailability, f.absorption_rate_per_h)
         raise ValueError(f"unknown route: {route!r}")
+
+    def per_mg(self, infusion_duration_h: float | None = None) -> "DosingRegimen":
+        """Same formulations, but 1 mg of elemental Mg on every route (for dose-finding)."""
+        return replace(
+            self, iv_dose_mg=1.0, citrate_dose_mg=1.0, oxide_dose_mg=1.0,
+            infusion_duration_h=self.infusion_duration_h if infusion_duration_h is None else infusion_duration_h,
+        )
 
     def with_citrate_bioavailability(self, bioavailability: float) -> "DosingRegimen":
         return replace(self, citrate=replace(self.citrate, bioavailability=bioavailability))

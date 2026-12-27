@@ -16,6 +16,10 @@ from .base import Concentration, Times, separate_from, time_since
 class OneCompartmentModel:
     params: OneCompartmentParams
 
+    @property
+    def terminal_rate_per_h(self) -> float:
+        return self.params.elimination_rate_per_h
+
     def iv_bolus(self, t: Times, dose: IVBolus) -> Concentration:
         p = self.params
         return (dose.dose_mmol / p.volume_l) * np.exp(-p.elimination_rate_per_h * t)

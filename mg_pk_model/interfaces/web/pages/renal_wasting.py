@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.scenario import Scenario
 from ....application.use_cases import simulate_renal_wasting
+from ....domain.kidney import REFERENCE_EGFR_ML_MIN, clearance_factor, kdigo_stage
 from ....domain.metrics import hours_in_window
 from ....domain.reference_data import MAGNESIUM_CITRATE, MAGNESIUM_OXIDE, THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import RouteKind
 from ...labels import ROUTE_LABELS
+from .. import state
 from ..charts import renal_wasting_chart
-from ..components import data_table, note, page_intro, show_chart
+from ..components import data_table, note, page_header, show_chart
+from ..sections import DISEASE
 
 _ROUTES = [RouteKind.IV_INFUSION, RouteKind.IV_BOLUS, RouteKind.ORAL_CITRATE, RouteKind.ORAL_OXIDE]
 
@@ -21,26 +23,30 @@ _ROUTE_NOTE = {
 }
 
 
-def render(scenario: Scenario) -> None:
-    page_intro(
+def render() -> None:
+    page_header(
+        DISEASE, "Renal wasting: compare conditions",
         "How inherited kidney conditions that waste magnesium change the response to the same dose, "
-        "compared with a healthy patient: Gitelman syndrome, Bartter syndrome type 4, EAST/SeSAME syndrome and CNNM2-related wasting.",
+        "compared with a healthy person: Gitelman syndrome, Bartter syndrome type 4, EAST/SeSAME syndrome and CNNM2-related wasting.",
         "Own controls below. The sidebar does not apply here: each condition has its own baseline and clearance.",
     )
 
     col1, col2 = st.columns(2, gap="large")
     with col1:
-        route = st.selectbox("Administration route", _ROUTES, format_func=ROUTE_LABELS.get, key="renal_route")
-        dose = st.slider("Elemental magnesium dose (mg)", 100, 1000, 300, 50, key="renal_dose")
+        route = state.select("rw_route", "Administration route", _ROUTES, RouteKind.IV_INFUSION, format_func=ROUTE_LABELS.get)
+        dose = state.slider("rw_dose", "Elemental magnesium dose (mg)", 100, 1000, 300, 50)
     with col2:
-        weight = st.slider("Patient weight (kg)", 40, 120, int(scenario.patient.weight_kg), key="renal_weight")
-        duration = st.slider(
-            "IV infusion duration (h)", 1, 12,
-            max(1, int(round(scenario.dosing.infusion_duration_h))), key="renal_infusion_duration",
-            help="Only used for the IV infusion route.",
-        )
+        weight = state.slider("rw_weight", "Patient weight (kg)", 40, 120, 70, 1)
+        duration = state.slider("rw_infusion", "IV infusion duration (h)", 1, 12, 4, 1, help="Only used for the IV infusion route.")
+    egfr = state.slider(
+        "rw_egfr", "Kidney filtration, eGFR (mL/min/1.73 m\u00b2)", 5, 130, int(REFERENCE_EGFR_ML_MIN), 1,
+        help="Applied on top of each condition's own wasting factor, and to the healthy curve too. "
+             f"{REFERENCE_EGFR_ML_MIN:.0f} is the reference value and changes nothing.",
+    )
+    if egfr != REFERENCE_EGFR_ML_MIN:
+        st.caption(f"{kdigo_stage(egfr)}. Clearance of every curve is multiplied by x{clearance_factor(egfr):.2f}.")
 
-    result = simulate_renal_wasting(route, float(dose), float(weight), float(duration))
+    result = simulate_renal_wasting(route, float(dose), float(weight), float(duration), egfr_ml_min=float(egfr))
     title = f"{ROUTE_LABELS[route]}, {dose} mg elemental Mg"
     show_chart(renal_wasting_chart(result, title))
 
@@ -83,5 +89,7 @@ def render(scenario: Scenario) -> None:
             "Affected patients start from a lower baseline and clear magnesium faster (the wasting factor multiplies healthy clearance), "
             "so they fall back toward that lower baseline sooner than the healthy curve does.",
             _ROUTE_NOTE[route],
+            "Next step: the <b>Repeated dosing and planner</b> page asks what regimen would keep a given condition inside the window.",
         ],
+        section=DISEASE,
     )

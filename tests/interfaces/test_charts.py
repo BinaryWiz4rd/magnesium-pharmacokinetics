@@ -70,3 +70,31 @@ def test_route_colours_are_distinct_and_not_grey():
 
 def test_routes_also_differ_in_dash_pattern():
     assert len(set(charts.ROUTE_DASH.values())) == len(RouteKind)
+
+
+def test_condition_colours_separate_healthy_from_disease_and_population_has_its_own_hue():
+    from mg_pk_model.interfaces.web.sections import HEALTHY, POPULATION
+    healthy, *diseases = charts.CONDITION_COLORS
+    assert healthy == HEALTHY.accent and healthy not in diseases and len(set(diseases)) == 4
+    assert charts.POPULATION_COLOR == POPULATION.accent != HEALTHY.accent
+
+
+def test_repeated_dosing_chart_marks_every_dose_and_the_steady_state_levels():
+    from mg_pk_model.application.subjects import healthy_subject
+    from mg_pk_model.application.use_cases import simulate_repeated_dosing
+    sc = Scenario()
+    res = simulate_repeated_dosing(healthy_subject(sc), RouteKind.ORAL_CITRATE, sc.dosing.administration_for(RouteKind.ORAL_CITRATE), 8.0, 5)
+    fig = charts.repeated_dosing_chart(res, charts.ROUTE_COLORS[RouteKind.ORAL_CITRATE])
+    names = [t.name for t in fig.data]
+    assert "Dose given" in names and any(n.startswith("Steady-state peak") for n in names)
+    marker = next(t for t in fig.data if t.name == "Dose given")
+    assert len(marker.x) == 5
+
+
+def test_dose_plan_chart_shows_the_recommended_curve_and_the_bracketing_doses():
+    from mg_pk_model.application.subjects import healthy_subject
+    from mg_pk_model.application.use_cases import plan_steady_state
+    sc = Scenario()
+    plan = plan_steady_state(healthy_subject(sc), sc.dosing, RouteKind.ORAL_CITRATE, 12.0)
+    names = [t.name for t in charts.dose_plan_chart(plan, "#0072B2").data]
+    assert any(n.startswith("Recommended") for n in names) and any(n.startswith("Highest dose") for n in names)

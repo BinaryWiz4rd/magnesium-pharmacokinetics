@@ -2,22 +2,27 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.results import ModelComparison
-from ....application.scenario import Scenario
+from ....application.use_cases import compare_models
 from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
 from ..charts import one_compartment_chart
-from ..components import metrics_table, note, page_intro, position_vs_window, show_chart
+from ..components import kidney_banner, metrics_table, note, page_header, position_vs_window, show_chart
+from ..sections import HEALTHY
+from ..sidebar import render_sidebar
 
 _ONE = ModelType.ONE_COMPARTMENT
 
 
-def render(scenario: Scenario, comparison: ModelComparison) -> None:
+def render() -> None:
+    scenario = render_sidebar()
+    comparison = compare_models(scenario)
     d = scenario.dosing
-    page_intro(
+    page_header(
+        HEALTHY, "One compartment",
         "Plasma magnesium after each route of administration, treating the body as one well-mixed pool.",
-        "Driven by the sidebar: Patient, IV dosing and Oral dosing.",
+        "Driven by the sidebar: Person, Kidney function, IV dosing and Oral dosing.",
     )
+    kidney_banner(scenario)
 
     labels = {
         RouteKind.IV_BOLUS: "IV bolus",
@@ -29,12 +34,7 @@ def render(scenario: Scenario, comparison: ModelComparison) -> None:
 
     st.markdown("#### Key metrics")
     curve = lambda route: comparison.curve(_ONE, route).metrics  # noqa: E731
-    metrics_table([
-        (labels[RouteKind.IV_BOLUS], curve(RouteKind.IV_BOLUS)),
-        (labels[RouteKind.IV_INFUSION], curve(RouteKind.IV_INFUSION)),
-        (labels[RouteKind.ORAL_CITRATE], curve(RouteKind.ORAL_CITRATE)),
-        (labels[RouteKind.ORAL_OXIDE], curve(RouteKind.ORAL_OXIDE)),
-    ])
+    metrics_table([(labels[r], curve(r)) for r in RouteKind])
 
     bolus, infusion = curve(RouteKind.IV_BOLUS), curve(RouteKind.IV_INFUSION)
     citrate, oxide = curve(RouteKind.ORAL_CITRATE), curve(RouteKind.ORAL_OXIDE)
@@ -49,4 +49,5 @@ def render(scenario: Scenario, comparison: ModelComparison) -> None:
             f"(bioavailability {d.citrate.bioavailability:.2f} and {d.oxide.bioavailability:.3f}). "
             "Oral peaks stay low because only part of the dose is absorbed.",
         ],
+        section=HEALTHY,
     )

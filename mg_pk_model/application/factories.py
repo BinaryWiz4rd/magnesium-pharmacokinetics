@@ -12,7 +12,7 @@ def build_one_compartment(scenario: Scenario) -> OneCompartmentModel:
     p = scenario.patient
     return OneCompartmentModel(
         OneCompartmentParams.from_half_life(
-            volume_l=TOTAL_VOLUME_L_PER_KG * p.weight_kg, half_life_h=p.half_life_h
+            volume_l=TOTAL_VOLUME_L_PER_KG * p.weight_kg, half_life_h=p.effective_half_life_h
         )
     )
 

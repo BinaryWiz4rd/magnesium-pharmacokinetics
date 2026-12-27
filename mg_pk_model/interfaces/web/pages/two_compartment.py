@@ -2,20 +2,27 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.results import ModelComparison
+from ....application.use_cases import compare_models
 from ....domain.routes import ModelType, RouteKind
 from ..charts import model_comparison_chart
-from ..components import data_table, note, page_intro, show_chart
+from ..components import data_table, kidney_banner, note, page_header, show_chart
+from ..sections import HEALTHY
+from ..sidebar import render_sidebar
 
 _ONE, _TWO = ModelType.ONE_COMPARTMENT, ModelType.TWO_COMPARTMENT
 
 
-def render(comparison: ModelComparison) -> None:
+def render() -> None:
+    scenario = render_sidebar()
+    comparison = compare_models(scenario)
     h = comparison.hybrid
-    page_intro(
-        "The same doses with a second, peripheral compartment. Colour shows the route; dashed lines are the one-compartment model, solid lines the two-compartment model.",
-        "Driven by the sidebar: Patient, dosing and Distribution (Vc, Vp, Q).",
+    page_header(
+        HEALTHY, "Two compartment",
+        "The same doses with a second, peripheral compartment. Colour shows the route; dashed lines are the one-compartment model, "
+        "solid lines the two-compartment model.",
+        "Driven by the sidebar: Person, Kidney function, dosing and Distribution (Vc, Vp, Q).",
     )
+    kidney_banner(scenario)
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Alpha (distribution rate)", f"{h.alpha:.4f} h\u207b\u00b9",
@@ -58,4 +65,5 @@ def render(comparison: ModelComparison) -> None:
             "<b>Total exposure (AUC) is similar</b> in both models because they share one clearance; the difference is mostly the shape of the curve.",
             "Change Vc, Vp or Q in the sidebar to see how distribution reshapes the curve.",
         ],
+        section=HEALTHY,
     )

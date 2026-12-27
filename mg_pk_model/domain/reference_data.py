@@ -63,3 +63,6 @@ DEFAULT_HALF_LIFE_H = 30.0
 DEFAULT_IV_DOSE_MG = 500.0
 DEFAULT_ORAL_DOSE_MG = 300.0
 DEFAULT_INFUSION_DURATION_H = 4.0
+
+# Largest single dose the simulator offers (mg elemental Mg).  The planner flags answers above it.
+MAX_SIMULATED_DOSE_MG = 1000.0

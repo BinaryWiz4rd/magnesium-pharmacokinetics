@@ -22,6 +22,11 @@ _RATE_COLLISION_SHIFT = 1e-5
 
 
 class CompartmentModel(Protocol):
+    @property
+    def terminal_rate_per_h(self) -> float:
+        """Rate constant of the slowest decay (sets accumulation and time to steady state)."""
+        ...
+
     def iv_bolus(self, t: Times, dose: IVBolus) -> Concentration: ...
 
     def iv_infusion(self, t: Times, dose: IVInfusion) -> Concentration: ...
