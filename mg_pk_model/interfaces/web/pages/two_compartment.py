@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.use_cases import compare_models
+from ..cached import compare_models
 from ....domain.routes import ModelType, RouteKind
 from ..charts import model_comparison_chart
 from ..components import data_table, kidney_banner, note, page_header, show_chart

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.use_cases import simulate_renal_wasting
+from ..cached import simulate_renal_wasting
 from ....domain.kidney import REFERENCE_EGFR_ML_MIN, clearance_factor, kdigo_stage
 from ....domain.metrics import hours_in_window
 from ....domain.reference_data import MAGNESIUM_CITRATE, MAGNESIUM_OXIDE, THERAPEUTIC_WINDOW as WINDOW

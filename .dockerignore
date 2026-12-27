@@ -1,0 +1,12 @@
+.git
+.github
+.devcontainer
+.venv
+**/__pycache__
+.pytest_cache
+tests
+docs
+scripts
+*.md
+Dockerfile
+.dockerignore

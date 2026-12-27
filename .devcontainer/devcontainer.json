@@ -1,0 +1,22 @@
+{
+  "name": "Magnesium PK simulator",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "postCreateCommand": "python -m pip install -r requirements.txt pytest",
+  "postAttachCommand": "nohup python -m streamlit run streamlit_app.py --server.headless true --server.enableCORS false --server.enableXsrfProtection false --browser.gatherUsageStats false > /tmp/streamlit.log 2>&1 &",
+  "forwardPorts": [8501],
+  "portsAttributes": {
+    "8501": {
+      "label": "Dashboard",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": {
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["-m", "not browser"]
+      }
+    }
+  }
+}

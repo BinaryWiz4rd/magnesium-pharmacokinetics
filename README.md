@@ -2,6 +2,8 @@
   <h1>Magnesium pharmacokinetics simulator</h1>
   <p><i>What happens to blood magnesium after a dose, and for whom?</i></p>
 
+[![CI](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml/badge.svg)](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/BinaryWiz4rd/magnesium-pharmacokinetics)
 [![Python](https://img.shields.io/badge/Python-3.10+-blue)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)](https://streamlit.io/)
 [![PK Modeling](https://img.shields.io/badge/PK-Modeling-green)](#)
@@ -11,7 +13,7 @@
 Give a dose, see the curve. Or name the target range and get the dose. An interactive simulator built on one- and two-compartment pharmacokinetics, with literature-based parameters and an endogenous magnesium baseline.
 
 <p align="center">
-  <img src="docs/images/models/2_compartment.png" width="850" alt="Two-compartment magnesium simulation">
+  <img src="docs/images/app/tour.gif" width="850" alt="Tour of the dashboard: Home, one compartment, repeated dosing, dose planner, renal wasting, Monte Carlo">
 </p>
 
 ## What you can do
@@ -25,11 +27,6 @@ Give a dose, see the curve. Or name the target range and get the dose. An intera
 
 The dashboard menu is grouped by who is simulated (**Healthy adult**, **Kidney disease**, **Population**), and the Home page explains magnesium and where to start.
 
-<p align="center">
-  <img src="docs/images/population/monte_carlo.png" width="420" alt="Monte Carlo population">
-  <img src="docs/images/renal_wasting/iv_infusion.png" width="420" alt="Renal wasting conditions">
-</p>
-
 ## Quick start
 
 Needs Python 3.10+. Run from the repository root.
@@ -42,10 +39,19 @@ python -m streamlit run streamlit_app.py             # opens http://localhost:85
 
 ```bash
 python -m mg_pk_model.interfaces.cli                 # metrics + pk_simulation_plot.png
-python -m pip install pytest && python -m pytest     # tests
+python -m pip install pytest
+python -m pytest -m "not browser"   # tests
 ```
 
+The browser smoke test clicks through every menu entry in real Chromium (`pip install playwright && playwright install chromium`, then `python -m pytest -m browser`). CI runs the tests on Python 3.10-3.12, on the oldest and newest Streamlit/Plotly, and the browser test, weekly as well as on every push. `python scripts/make_preview.py` regenerates the GIF above.
+
 If a module is missing, the environment is not active; if `mg_pk_model` is missing, you are not in the repository root.
+
+**No Python setup?** Click the Codespaces badge above for a browser preview, or use Docker:
+
+```bash
+docker build -t mg-pk . && docker run --rm -p 8501:8501 mg-pk
+```
 
 ## How the planner works
 

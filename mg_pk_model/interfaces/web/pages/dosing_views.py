@@ -13,7 +13,8 @@ import streamlit as st
 from ....application.results import DosePlan, RepeatedDosingResult
 from ....application.scenario import DosingRegimen
 from ....application.subjects import PKSubject
-from ....application.use_cases import MAX_DOSES, plan_hold_window, plan_steady_state, simulate_repeated_dosing
+from ....application.use_cases import MAX_DOSES
+from ..cached import plan_hold_window, plan_steady_state, simulate_repeated_dosing
 from ....domain.reference_data import MAX_SIMULATED_DOSE_MG, THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import RouteKind
 from ...labels import ROUTE_LABELS

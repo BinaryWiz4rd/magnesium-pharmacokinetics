@@ -4,7 +4,8 @@ import streamlit as st
 
 from ....application.results import PopulationResult
 from ....application.scenario import Scenario
-from ....application.use_cases import PopulationRequest, run_population_simulation
+from ....application.use_cases import PopulationRequest
+from ..cached import run_population_simulation
 from ....domain.population import VariabilitySpec
 from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind

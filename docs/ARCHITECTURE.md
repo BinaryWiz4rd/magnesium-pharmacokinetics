@@ -40,7 +40,7 @@ mg_pk_model/
     ├── labels.py                  # display names
     ├── plotting/                  # themes.py + figures.py (return Figure objects, no side effects)
     ├── cli/                       # report.py (pure text formatting), main.py
-    └── web/                       # Streamlit: app.py, navigation.py (menu), sections.py (colours), state.py, sidebar.py,
+    └── web/                       # Streamlit: app.py, navigation.py (menu), sections.py (colours), state.py, cached.py (st.cache_data), sidebar.py,
                                    # pages/*, components.py, theme.css
 streamlit_app.py                   # 3-line entry point
 tests/                             # mirrors the layers
@@ -54,3 +54,5 @@ tests/                             # mirrors the layers
 * **New renal condition**: append a `RenalCondition` to `RENAL_CONDITIONS`.
 * **New page**: add a module in `interfaces/web/pages/` with a `render()` and one `PageSpec` in `navigation.py`; choose its `Section`.
 * **Kidney-function rule**: change `RENAL_SHARE_OF_CLEARANCE` or `clearance_factor` in `domain/kidney.py`; nothing else changes.
+
+* **Caching**: `interfaces/web/cached.py` wraps each use case in `st.cache_data`. Pages import from it instead of from `application`, so the domain and application layers stay free of Streamlit. Add a new use case there to cache it.

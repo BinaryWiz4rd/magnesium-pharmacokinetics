@@ -113,7 +113,6 @@ def model_comparison_chart(
                         subplot_titles=("IV routes", "Oral routes"))
     panels = ((RouteKind.IV_BOLUS, RouteKind.IV_INFUSION), (RouteKind.ORAL_CITRATE, RouteKind.ORAL_OXIDE))
     for col, routes in enumerate(panels, start=1):
-        _add_window(fig, window, row=1, col=col)
         for route in routes:
             for model, tag, dash, width in ((_ONE, "1-comp", "dash", 1.8), (_TWO, "2-comp", "solid", 2.8)):
                 curve = comparison.curve(model, route)
@@ -123,6 +122,8 @@ def model_comparison_chart(
                     line=dict(color=ROUTE_COLORS[route], dash=dash, width=width),
                     opacity=0.75 if model is _ONE else 1.0, hovertemplate=_HOVER,
                 ), row=1, col=col)
+    for col in (1, 2):
+        _add_window(fig, window, row=1, col=col)
     fig.add_trace(_window_legend_entry(window))
     _base_layout(fig, height=460, x_range=[0, float(curve.time_h[-1])])
     fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.3, x=0, font=dict(size=12)))

@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.24"]
 plots = ["matplotlib>=3.7"]
 web = ["matplotlib>=3.7", "streamlit>=1.36", "plotly>=5.18"]
 dev = ["pytest>=7.4", "matplotlib>=3.7", "streamlit>=1.36", "plotly>=5.18"]
+browser = ["pytest>=7.4", "matplotlib>=3.7", "streamlit>=1.36", "plotly>=5.18", "playwright>=1.40"]
 
 [project.scripts]
 mg-pk = "mg_pk_model.interfaces.cli.main:main"
@@ -27,3 +28,4 @@ include = ["mg_pk_model*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["browser: needs a real browser (Playwright); run with -m browser"]

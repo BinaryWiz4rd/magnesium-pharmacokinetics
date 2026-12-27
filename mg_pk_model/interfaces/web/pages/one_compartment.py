@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ....application.use_cases import compare_models
+from ..cached import compare_models
 from ....domain.reference_data import THERAPEUTIC_WINDOW as WINDOW
 from ....domain.routes import ModelType, RouteKind
 from ..charts import one_compartment_chart
