@@ -2,12 +2,10 @@
   <h1>Magnesium pharmacokinetics simulator</h1>
   <p><i>What happens to blood magnesium after a dose, and for whom?</i></p>
 
-[![CI](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml/badge.svg)](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/BinaryWiz4rd/magnesium-pharmacokinetics)
-[![Python](https://img.shields.io/badge/Python-3.10+-blue)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)](https://streamlit.io/)
-[![PK Modeling](https://img.shields.io/badge/PK-Modeling-green)](#)
-[![Monte Carlo](https://img.shields.io/badge/Monte%20Carlo-Population%20Simulation-orange)](#)
+[![CI](https://img.shields.io/github/actions/workflow/status/BinaryWiz4rd/magnesium-pharmacokinetics/ci.yml?branch=main&style=flat-square&label=CI&labelColor=3a3a3a)](https://github.com/BinaryWiz4rd/magnesium-pharmacokinetics/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.12-0072B2?style=flat-square&logo=python&logoColor=white&labelColor=3a3a3a)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-%E2%89%A51.36-D55E00?style=flat-square&logo=streamlit&logoColor=white&labelColor=3a3a3a)](https://streamlit.io/)
+[![Docker](https://img.shields.io/badge/Docker-ready-009E73?style=flat-square&logo=docker&logoColor=white&labelColor=3a3a3a)](#quick-start)
 </div>
 
 Give a dose, see the curve. Or name the target range and get the dose. An interactive simulator built on one- and two-compartment pharmacokinetics, with literature-based parameters and an endogenous magnesium baseline.
@@ -18,14 +16,14 @@ Give a dose, see the curve. Or name the target range and get the dose. An intera
 
 ## What you can do
 
-- **Compare routes**: IV bolus, IV infusion, oral citrate, oral oxide, in a 1- or 2-compartment model.
-- **Repeat doses**: watch magnesium accumulate to a steady state, with peak and trough.
-- **Plan a dose**: the inverse question, solved exactly. Which dose or infusion rate keeps the level in the window?
-- **Change the kidneys**: an eGFR input slows clearance on every healthy-adult page.
-- **Compare diseases**: Gitelman, Bartter 4, EAST/SeSAME and CNNM2 wasting against a healthy person.
-- **Compare people**: Monte Carlo over hundreds of virtual adults.
+The menu is grouped by who is being simulated: **Healthy adult**, **Kidney disease** and **Population**. The Home page explains magnesium and where to start.
 
-The dashboard menu is grouped by who is simulated (**Healthy adult**, **Kidney disease**, **Population**), and the Home page explains magnesium and where to start.
+- Compare IV bolus, IV infusion, oral citrate and oral oxide in a 1- or 2-compartment model.
+- Repeat doses and watch magnesium accumulate to a steady state, with peak and trough.
+- Plan a dose: the inverse question, solved exactly. Which dose or infusion rate keeps the level in the window?
+- Change kidney function with an eGFR slider that slows clearance.
+- Compare Gitelman, Bartter 4, EAST/SeSAME and CNNM2 wasting against a healthy person.
+- Run a Monte Carlo over hundreds of virtual adults to see how results spread.
 
 ## Quick start
 
@@ -37,35 +35,46 @@ python -m pip install -r requirements.txt
 python -m streamlit run streamlit_app.py             # opens http://localhost:8501
 ```
 
-```bash
-python -m mg_pk_model.interfaces.cli                 # metrics + pk_simulation_plot.png
-python -m pip install pytest
-python -m pytest -m "not browser"   # tests
-```
-
-The browser smoke test clicks through every menu entry in real Chromium (`pip install playwright && playwright install chromium`, then `python -m pytest -m browser`). CI runs the tests on Python 3.10-3.12, on the oldest and newest Streamlit/Plotly, and the browser test, weekly as well as on every push. `python scripts/make_preview.py` regenerates the GIF above.
-
-If a module is missing, the environment is not active; if `mg_pk_model` is missing, you are not in the repository root.
-
-**No Python setup?** Click the Codespaces badge above for a browser preview, or use Docker:
+With Docker:
 
 ```bash
 docker build -t mg-pk . && docker run --rm -p 8501:8501 mg-pk
 ```
 
-## How the planner works
+Or try it in the browser without installing anything:
 
-The models are linear in dose, so concentration = baseline + dose × response to 1 mg. Staying inside the window then needs `dose ≥ (low − baseline) / min(response)` and `dose ≤ (high − baseline) / max(response)`: an exact range, no search. eGFR scales clearance by `1 − 0.9 (1 − eGFR/100)`; that 90% renal share is a modelling assumption (`domain/kidney.py`).
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/BinaryWiz4rd/magnesium-pharmacokinetics)
 
-## Docs
+There is also a command-line runner that prints the metrics and saves a plot: `python -m mg_pk_model.interfaces.cli`.
 
-- [Project report (PDF)](docs/Mg_PK_LabReport.pdf): the equations, parameters and the genetic kidney disorders behind the baselines.
-- [Architecture](docs/ARCHITECTURE.md): domain → application → interfaces, and how to extend it.
-- [UI design](docs/UI_DESIGN.md): navigation and what each colour means.
+## How the dosage planner works
 
-## Defaults
+The models are linear in dose, so concentration = baseline + dose × response to 1 mg. Staying inside the window then needs `dose ≥ (low − baseline) / min(response)` and `dose ≤ (high − baseline) / max(response)`: an exact range, no search. eGFR scales clearance by `1 − 0.9 (1 − eGFR/100)`; the 90% renal share is a modelling assumption (`domain/kidney.py`).
 
-70 kg, half-life 30 h at eGFR 100, baseline 0.85 mmol/L, target window 0.85–1.10 mmol/L (a project assumption, not a clinical standard), citrate bioavailability 0.31, oxide 0.055.
+## Development
+
+For general testing:
+
+```bash
+python -m pip install pytest
+python -m pytest -m "not browser"
+```
+
+There is also a browser smoke test that clicks through every page in real Chromium:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python -m pytest -m browser
+```
+
+What's more is that CI runs on every push and weekly, on Python 3.10 to 3.12, the oldest and newest Streamlit and Plotly, and the browser test.
+
+`python scripts/make_preview.py` regenerates the GIF above.
+
+More: [project report (PDF)](docs/Mg_PK_LabReport.pdf), [architecture](docs/ARCHITECTURE.md), [UI design](docs/UI_DESIGN.md).
+
+Defaults: 70 kg, half-life 30 h at eGFR 100, baseline 0.85 mmol/L, target window 0.85–1.10 mmol/L (a project assumption, not a clinical standard), citrate bioavailability 0.31, oxide 0.055.
 
 ## Disclaimer
 
